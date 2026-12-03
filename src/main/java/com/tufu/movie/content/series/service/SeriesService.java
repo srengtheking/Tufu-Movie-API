@@ -19,6 +19,7 @@ import com.tufu.movie.exception.ResourceNotFoundException;
 import com.tufu.movie.favorite.repository.FavoriteRepository;
 import com.tufu.movie.viewer.service.ViewerStateService;
 import com.tufu.movie.content.ContentRules;
+import com.tufu.movie.content.ContentSort;
 import com.tufu.movie.content.episode.entity.Episode;
 import com.tufu.movie.content.episode.repository.EpisodeRepository;
 import com.tufu.movie.content.genre.service.GenreService;
@@ -71,7 +72,7 @@ public class SeriesService {
     @Transactional(readOnly = true)
     public PageResponse<SeriesResponse> browse(String query, Long genreId, String sort, int page, int size, Long clientId) {
         Page<Series> result = seriesRepository.search(ContentStatus.PUBLISHED, Pages.likePattern(query), genreId,
-                Pages.of(page, size, publicSort(sort)));
+                Pages.of(page, size, ContentSort.forBrowse(sort)));
         Map<Long, ViewerState> viewer = viewerStateService.forSeries(clientId, result.getContent());
         return PageResponse.of(result, s -> SeriesMapper.toResponse(s, viewer.get(s.getId())));
     }
@@ -195,12 +196,4 @@ public class SeriesService {
                 .orElseThrow(() -> new ResourceNotFoundException("Series"));
     }
 
-    private static Sort publicSort(String sort) {
-        return switch (sort == null ? "" : sort) {
-            case "rating" -> Sort.by(Sort.Order.desc("rating").nullsLast(), Sort.Order.desc("publishedAt"));
-            case "title" -> Sort.by("title");
-            case "year" -> Sort.by(Sort.Order.desc("releaseYear").nullsLast(), Sort.Order.asc("title"));
-            default -> Sort.by(Sort.Direction.DESC, "publishedAt");
-        };
-    }
 }

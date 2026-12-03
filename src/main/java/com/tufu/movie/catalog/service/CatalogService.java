@@ -1,6 +1,5 @@
 package com.tufu.movie.catalog.service;
 
-import java.util.ArrayList;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
@@ -65,7 +64,7 @@ public class CatalogService {
         if (featured != null) {
             allMovies.add(featured);
         }
-        Map<Long, ViewerState> movieState = viewerStateService.forMovies(clientId, new ArrayList<>(allMovies));
+        Map<Long, ViewerState> movieState = viewerStateService.forMovies(clientId, allMovies);
         Map<Long, ViewerState> seriesState = viewerStateService.forSeries(clientId, series);
 
         return new HomeResponse(

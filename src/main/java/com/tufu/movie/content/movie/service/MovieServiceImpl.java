@@ -18,6 +18,7 @@ import com.tufu.movie.exception.ResourceNotFoundException;
 import com.tufu.movie.favorite.repository.FavoriteRepository;
 import com.tufu.movie.viewer.service.ViewerStateService;
 import com.tufu.movie.content.ContentRules;
+import com.tufu.movie.content.ContentSort;
 import com.tufu.movie.content.genre.entity.Genre;
 import com.tufu.movie.content.genre.service.GenreService;
 import com.tufu.movie.content.movie.dto.MovieRequest;
@@ -62,7 +63,7 @@ public class MovieServiceImpl implements MovieService {
     @Transactional(readOnly = true)
     public PageResponse<MovieResponse> browse(String query, Long genreId, String sort, int page, int size, Long clientId) {
         Page<Movie> result = movieRepository.search(ContentStatus.PUBLISHED, Pages.likePattern(query), genreId,
-                Pages.of(page, size, publicSort(sort)));
+                Pages.of(page, size, ContentSort.forBrowse(sort)));
         Map<Long, ViewerState> viewer = viewerStateService.forMovies(clientId, result.getContent());
         return PageResponse.of(result, m -> MovieMapper.toResponse(m, viewer.get(m.getId())));
     }
@@ -167,16 +168,6 @@ public class MovieServiceImpl implements MovieService {
     private Movie published(Long id) {
         return movieRepository.findByIdAndStatus(id, ContentStatus.PUBLISHED)
                 .orElseThrow(() -> new ResourceNotFoundException("Movie"));
-    }
-
-    /** newest (default), rating, title, year. */
-    static Sort publicSort(String sort) {
-        return switch (sort == null ? "" : sort) {
-            case "rating" -> Sort.by(Sort.Order.desc("rating").nullsLast(), Sort.Order.desc("publishedAt"));
-            case "title" -> Sort.by("title");
-            case "year" -> Sort.by(Sort.Order.desc("releaseYear").nullsLast(), Sort.Order.asc("title"));
-            default -> Sort.by(Sort.Direction.DESC, "publishedAt");
-        };
     }
 
     private static String blankToNull(String value) {
