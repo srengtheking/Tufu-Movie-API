@@ -1,15 +1,97 @@
 spring:
   application:
     name: tufu-movie
+
   datasource:
     url: ${DB_URL:jdbc:postgresql://localhost:5435/tufu_movie_db}
     username: ${DB_USERNAME:tufu}
     password: ${DB_PASSWORD:tufu505535}
+
   jpa:
     hibernate:
-      ddl-auto: update
-    show-sql: true
+      ddl-auto: ${DDL_AUTO:update}
+    show-sql: ${SHOW_SQL:false}
+    open-in-view: false
+    properties:
+      hibernate:
+        # Loads lazy collections (genres, seasons, episodes) for a whole page in one query.
+        default_batch_fetch_size: 50
+
+  servlet:
+    multipart:
+      max-file-size: ${MAX_UPLOAD_SIZE:2GB}
+      max-request-size: ${MAX_UPLOAD_SIZE:2GB}
+
 server:
   port: 8099
+  # Honour X-Forwarded-* headers so generated media URLs use the public host behind a proxy.
+  forward-headers-strategy: framework
   servlet:
-      context-path: /api
+    context-path: /api/v1
+
+app:
+  # Browser origins allowed to call the API. Each value is comma-separated and
+  # accepts patterns, e.g. CORS_WEB_ADMIN_ORIGINS=https://admin.tufu.com,https://*.vercel.app
+  cors:
+    web-client-origins: ${CORS_WEB_CLIENT_ORIGINS:http://localhost:5173}
+    web-admin-origins: ${CORS_WEB_ADMIN_ORIGINS:http://localhost:5174}
+    # Only needed for WebView-based apps (Capacitor/Ionic/Expo web). Native apps don't use CORS.
+    mobile-origins: ${CORS_MOBILE_ORIGINS:capacitor://localhost,ionic://localhost,http://localhost,http://localhost:8081}
+
+  # Used in email links (verify email, reset password).
+  web-client-url: ${WEB_CLIENT_URL:http://localhost:5173}
+
+  resend:
+    api-key: ${RESEND_API_KEY:}
+    from: ${MAIL_FROM:TuFu Movie <onboarding@resend.dev>}
+
+  jwt:
+    # Must be at least 32 characters. If unset, a random key is used and tokens reset on restart.
+    secret: ${JWT_SECRET:}
+    expiration: ${JWT_EXPIRATION:1h}
+    refresh-expiration: ${JWT_REFRESH_EXPIRATION:30d}
+
+  auth:
+    max-failed-attempts: 5
+    email-token-ttl: 24h
+    reset-token-ttl: 1h
+
+  # Social sign-in. A provider is enabled only when its client/app id is set.
+  social:
+    google-client-ids: ${GOOGLE_CLIENT_IDS:}
+    apple-client-ids: ${APPLE_CLIENT_IDS:}
+    facebook-app-id: ${FACEBOOK_APP_ID:}
+    facebook-app-secret: ${FACEBOOK_APP_SECRET:}
+
+  storage:
+    dir: ${STORAGE_DIR:./storage}
+    # How long a playback URL stays valid.
+    playback-url-ttl: ${PLAYBACK_URL_TTL:4h}
+    # HMAC key for signed media URLs. Falls back to JWT_SECRET.
+    signing-secret: ${STORAGE_SIGNING_SECRET:}
+
+  # Background HLS transcoding of uploaded videos (360p-1080p ladder + master.m3u8).
+  # Needs ffmpeg and ffprobe: the Docker image has them; on Windows run
+  # `winget install Gyan.FFmpeg` and restart, or point FFMPEG_PATH/FFPROBE_PATH at the exes.
+  # Without ffmpeg, playback falls back to the original file.
+  transcode:
+    enabled: ${TRANSCODE_ENABLED:true}
+    ffmpeg: ${FFMPEG_PATH:ffmpeg}
+    ffprobe: ${FFPROBE_PATH:ffprobe}
+    # Parallel ffmpeg jobs. Each uses all CPU cores, so 1 is usually right.
+    concurrency: ${TRANSCODE_CONCURRENCY:1}
+    timeout: ${TRANSCODE_TIMEOUT:6h}
+
+  payment:
+    # Shared secret the payment provider uses to sign webhook calls (HMAC-SHA256).
+    webhook-secret: ${PAYMENT_WEBHOOK_SECRET:}
+    # Lets clients complete a payment without a real provider. Turn off in production.
+    sandbox-enabled: ${PAYMENT_SANDBOX_ENABLED:true}
+
+  seed:
+    # First admin, created only when the users table is empty.
+    admin-username: ${ADMIN_USERNAME:admin}
+    admin-email: ${ADMIN_EMAIL:admin@tufu.local}
+    admin-password: ${ADMIN_PASSWORD:}
+    # Demo genres, coin packs and titles, created only when their tables are empty.
+    sample-content: ${SEED_SAMPLE_CONTENT:true}

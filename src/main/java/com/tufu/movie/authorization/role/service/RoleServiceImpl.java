@@ -10,6 +10,7 @@ import org.springframework.web.server.ResponseStatusException;
 
 import com.tufu.movie.authorization.permission.dto.PermissionResponse;
 import com.tufu.movie.authorization.permission.entity.Permission;
+import com.tufu.movie.authorization.permission.mapper.PermissionMapper;
 import com.tufu.movie.authorization.permission.repository.PermissionRepository;
 import com.tufu.movie.authorization.role.dto.RoleRequest;
 import com.tufu.movie.authorization.role.dto.RoleResponse;
@@ -57,19 +58,7 @@ public class RoleServiceImpl implements RoleService {
     @Override
     @Transactional(readOnly = true)
     public RoleResponse findById(Long id) {
-        Role role = getRole(id);
-
-        List<PermissionResponse> permissions = role.getPermissions().stream()
-                .sorted(Comparator.comparing(Permission::getId))
-                .map(permission -> new PermissionResponse(
-                        permission.getId(),
-                        permission.getGrouping(),
-                        permission.getCode(),
-                        permission.getEntityName(),
-                        permission.getActionName()))
-                .toList();
-
-        return RoleMapper.toResponse(role, permissions);
+        return toResponseWithPermissions(getRole(id));
     }
 
     @Override
@@ -101,14 +90,20 @@ public class RoleServiceImpl implements RoleService {
     public RoleResponse assignOrunassignPermission(Long roleId, Long permissionId) {
         Role role = getRole(roleId);
         Permission permission = getPermission(permissionId);
-        boolean alreadyAssigned = role.getPermissions().stream()
-                .anyMatch(existing -> permissionId.equals(existing.getId()));
-        if (alreadyAssigned) {
-            role.getPermissions().removeIf(existing -> permissionId.equals(existing.getId()));
-        } else {
+        boolean removed = role.getPermissions()
+                .removeIf(existing -> permissionId.equals(existing.getId()));
+        if (!removed) {
             role.getPermissions().add(permission);
         }
-        return RoleMapper.toResponse(roleRepository.save(role));
+        return toResponseWithPermissions(roleRepository.save(role));
+    }
+
+    private RoleResponse toResponseWithPermissions(Role role) {
+        List<PermissionResponse> permissions = role.getPermissions().stream()
+                .sorted(Comparator.comparing(Permission::getId))
+                .map(PermissionMapper::toResponse)
+                .toList();
+        return RoleMapper.toResponse(role, permissions);
     }
 
     private Role getRole(Long id) {

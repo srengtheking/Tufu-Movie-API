@@ -1,4 +1,4 @@
-package com.tufu.movie.users.exception;
+package com.tufu.movie.exception;
 
 public class InvalidJsonException extends RuntimeException{
 	

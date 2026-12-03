@@ -9,6 +9,11 @@ services:
       DB_URL: jdbc:postgresql://postgres:5432/tufu_movie_db
       DB_USERNAME: tufu
       DB_PASSWORD: tufu505535
+      RESEND_API_KEY: ${RESEND_API_KEY:-}
+      JWT_SECRET: ${JWT_SECRET:-}
+      CORS_WEB_CLIENT_ORIGINS: ${CORS_WEB_CLIENT_ORIGINS:-http://localhost:5173}
+      CORS_WEB_ADMIN_ORIGINS: ${CORS_WEB_ADMIN_ORIGINS:-http://localhost:5174}
+      CORS_MOBILE_ORIGINS: ${CORS_MOBILE_ORIGINS:-capacitor://localhost,ionic://localhost,http://localhost,http://localhost:8081}
     depends_on:
       postgres:
         condition: service_healthy

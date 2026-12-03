@@ -1,7 +1,7 @@
 package com.tufu.movie.users.dto;
 
 
-import com.tufu.movie.users.exception.InvalidJsonException;
+import com.tufu.movie.exception.InvalidJsonException;
 
 import org.springframework.stereotype.Component;
 
